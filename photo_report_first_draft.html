@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>사진 보고서 작성기 1차안</title>
+  <style>
+    :root {
+      --page-width: 210mm;
+      --page-height: 297mm;
+      --line: #111;
+      --text: #111;
+      --muted: #666;
+      --bg: #f3f4f6;
+      --panel: #ffffff;
+      --photo-bg: #fafafa;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Malgun Gothic", "Apple SD Gothic Neo", Arial, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+    }
+    .app {
+      display: grid;
+      grid-template-columns: minmax(320px, 420px) 1fr;
+      gap: 16px;
+      padding: 16px;
+      align-items: start;
+    }
+    .panel {
+      background: var(--panel);
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+      padding: 16px;
+      position: sticky;
+      top: 16px;
+      max-height: calc(100vh - 32px);
+      overflow: auto;
+    }
+    .panel h1 {
+      font-size: 22px;
+      margin: 0 0 8px;
+    }
+    .panel p {
+      margin: 0 0 12px;
+      color: var(--muted);
+      line-height: 1.5;
+      font-size: 13px;
+    }
+    .field-group {
+      margin-bottom: 14px;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .field-group h2 {
+      margin: 0 0 10px;
+      font-size: 15px;
+    }
+    label {
+      display: block;
+      font-size: 12px;
+      margin-bottom: 6px;
+      font-weight: 700;
+    }
+    input[type="text"], textarea, select {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-family: inherit;
+      background: #fff;
+    }
+    textarea {
+      resize: vertical;
+      min-height: 54px;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .row-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+    }
+    .photo-input-wrap {
+      display: grid;
+      gap: 6px;
+    }
+    .small {
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .chip {
+      border: 1px solid #d1d5db;
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      user-select: none;
+      background: #fff;
+    }
+    .chip.active {
+      border-color: #111;
+      background: #111;
+      color: #fff;
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    button {
+      border: 0;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      background: #111;
+      color: #fff;
+    }
+    button.secondary {
+      background: #fff;
+      color: #111;
+      border: 1px solid #d1d5db;
+    }
+    .page-wrap {
+      overflow: auto;
+    }
+    .page {
+      width: var(--page-width);
+      min-height: var(--page-height);
+      background: white;
+      margin: 0 auto;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.12);
+      padding: 8mm 8mm 9mm;
+    }
+    table.report {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      color: #000;
+    }
+    table.report td, table.report th {
+      border: 1px solid var(--line);
+      padding: 4px 5px;
+      vertical-align: middle;
+      font-size: 11px;
+      line-height: 1.25;
+      word-break: keep-all;
+    }
+    .title-cell {
+      font-size: 18px !important;
+      font-weight: 700;
+      text-align: center;
+      padding: 8px 6px !important;
+      height: 14mm;
+    }
+    .photo-caption {
+      text-align: center;
+      font-weight: 700;
+      height: 7mm;
+    }
+    .photo-box {
+      height: 48mm;
+      background: var(--photo-bg);
+      padding: 0 !important;
+      position: relative;
+      overflow: hidden;
+    }
+    .eval-head {
+      font-weight: 700;
+      text-align: center;
+      background: #f8f8f8;
+      height: 8mm;
+    }
+    .photo-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .placeholder {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: #777;
+      font-size: 12px;
+      padding: 6px;
+    }
+    .item-cell {
+      width: 16%;
+      font-weight: 700;
+      text-align: center;
+    }
+    .content-cell {
+      width: 34%;
+      text-align: center;
+    }
+    .status-row td {
+      height: 8mm;
+      font-size: 12px;
+    }
+    .status-label {
+      width: 22%;
+      font-weight: 700;
+    }
+    .status-value {
+      width: 78%;
+      letter-spacing: 0.2px;
+    }
+    .muted-note {
+      margin-top: 10px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .screen-only { display: inline-block; }
+
+    @media (max-width: 1180px) {
+      .app { grid-template-columns: 1fr; }
+      .panel {
+        position: static;
+        max-height: none;
+      }
+      .page {
+        transform-origin: top center;
+      }
+    }
+
+    @media print {
+      @page { size: A4 portrait; margin: 0; }
+      body { background: white; }
+      .app { display: block; padding: 0; }
+      .panel { display: none; }
+      .page-wrap { overflow: visible; }
+      .page {
+        width: 210mm;
+        min-height: 297mm;
+        box-shadow: none;
+        margin: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="panel">
+      <h1>사진 보고서 작성기 1차안</h1>
+      <p>현장에서 사진 업로드 또는 촬영 후 바로 보고서를 만들고, 브라우저 인쇄 기능으로 PDF 저장하는 1차 시안이다.</p>
+
+      <div class="field-group">
+        <h2>기본 정보</h2>
+        <div class="row">
+          <div>
+            <label for="category">분류명</label>
+            <input id="category" type="text" value="아파트 및 연립주택" />
+          </div>
+          <div>
+            <label for="serial">연번</label>
+            <input id="serial" type="text" value="1" />
+          </div>
+        </div>
+        <div style="margin-top:10px;">
+          <label for="facility">시설물명</label>
+          <input id="facility" type="text" value="방어진 맨션" />
+        </div>
+      </div>
+
+      <div class="field-group">
+        <h2>상단 사진</h2>
+        <div class="row-3">
+          <div class="photo-input-wrap">
+            <label>정면 전경</label>
+            <input id="frontPhoto" type="file" accept="image/*" capture="environment" />
+          </div>
+          <div class="photo-input-wrap">
+            <label>배면 전경</label>
+            <input id="rearPhoto" type="file" accept="image/*" capture="environment" />
+          </div>
+          <div class="photo-input-wrap">
+            <label>측면 전경</label>
+            <input id="sidePhoto" type="file" accept="image/*" capture="environment" />
+          </div>
+        </div>
+        <div class="small" style="margin-top:8px;">휴대폰에서는 카메라 촬영 또는 앨범 업로드로 동작한다.</div>
+      </div>
+
+      <div class="field-group">
+        <h2>조사 내용</h2>
+        <div class="row">
+          <div>
+            <label for="c1">1. 보의 균열 및 손상 상태</label>
+            <input id="c1" type="text" value="해당 없음." />
+          </div>
+          <div>
+            <label for="c2">2. 기둥의 균열 및 손상 상태</label>
+            <input id="c2" type="text" value="해당 없음." />
+          </div>
+          <div>
+            <label for="c3">3. 내력벽의 균열 및 손상 상태</label>
+            <input id="c3" type="text" value="외부벽체 균열" />
+          </div>
+          <div>
+            <label for="c4">4. 슬래브(바닥판)의 균열 및 손상 상태</label>
+            <input id="c4" type="text" value="발코니 하부 철근노출" />
+          </div>
+          <div>
+            <label for="c5">5. 주계단의 균열 및 손상 상태</label>
+            <input id="c5" type="text" value="관리상태 양호" />
+          </div>
+          <div>
+            <label for="c6">6. 지반 침하로 인한 활동적인 균열 상태</label>
+            <input id="c6" type="text" value="포장균열 발생" />
+          </div>
+          <div>
+            <label for="c7">7. 주요강재 및 접합부 손상 상태</label>
+            <input id="c7" type="text" value="해당 없음." />
+          </div>
+          <div>
+            <label for="c9">9. 조사작업사진 설명</label>
+            <input id="c9" type="text" value="-" />
+          </div>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <h2>조사작업사진</h2>
+        <div class="photo-input-wrap">
+          <label>9. 조사작업사진</label>
+          <input id="detailPhoto" type="file" accept="image/*" capture="environment" />
+        </div>
+      </div>
+
+      <div class="field-group">
+        <h2>상태 체크</h2>
+        <div style="margin-bottom:10px;">
+          <label>10. 용도변경</label>
+          <div class="chip-row" data-target="useChanged">
+            <div class="chip" data-value="있음">있음</div>
+            <div class="chip active" data-value="없음">없음</div>
+          </div>
+        </div>
+        <div style="margin-bottom:10px;">
+          <label>11. 하중변경</label>
+          <div class="chip-row" data-target="loadChanged">
+            <div class="chip" data-value="있음">있음</div>
+            <div class="chip active" data-value="없음">없음</div>
+          </div>
+        </div>
+        <div style="margin-bottom:10px;">
+          <label>12. 구조부재변경</label>
+          <div class="chip-row" data-target="memberChanged">
+            <div class="chip" data-value="있음">있음</div>
+            <div class="chip active" data-value="없음">없음</div>
+          </div>
+        </div>
+        <div style="margin-bottom:10px;">
+          <label>13. 기타환경변경</label>
+          <div class="chip-row" data-target="envChanged">
+            <div class="chip" data-value="있음">있음</div>
+            <div class="chip active" data-value="없음">없음</div>
+          </div>
+        </div>
+        <div style="margin-bottom:10px;">
+          <label>14. 이상체감</label>
+          <div class="chip-row" data-target="anomaly">
+            <div class="chip" data-value="있음">있음</div>
+            <div class="chip active" data-value="없음">없음</div>
+          </div>
+        </div>
+        <div>
+          <label>15. 유지보수상태</label>
+          <div class="chip-row" data-target="maintenance">
+            <div class="chip" data-value="양호">양호</div>
+            <div class="chip active" data-value="보통">보통</div>
+            <div class="chip" data-value="불량">불량</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button id="printBtn">PDF로 출력</button>
+        <button id="resetBtn" class="secondary">사진만 초기화</button>
+      </div>
+      <div class="muted-note">브라우저에서 열고 작성 후 인쇄 메뉴에서 PDF 저장을 선택하면 된다.</div>
+    </aside>
+
+    <main class="page-wrap">
+      <div class="page" id="reportPage">
+        <table class="report">
+          <tr>
+            <td colspan="4" class="title-cell" id="titleText">아파트 및 연립주택 - 1(방어진 맨션)</td>
+          </tr>
+          <tr>
+            <td class="photo-caption">정면 전경</td>
+            <td class="photo-caption">배면 전경</td>
+            <td class="photo-caption">측면 전경</td>
+            <td class="photo-caption">조사작업사진</td>
+          </tr>
+          <tr>
+            <td class="photo-box"><div id="frontPreview" class="placeholder">사진 선택 / 촬영</div></td>
+            <td class="photo-box"><div id="rearPreview" class="placeholder">사진 선택 / 촬영</div></td>
+            <td class="photo-box"><div id="sidePreview" class="placeholder">사진 선택 / 촬영</div></td>
+            <td class="photo-box"><div id="detailPreview" class="placeholder">사진 선택 / 촬영</div></td>
+          </tr>
+          <tr>
+            <td class="eval-head">평가항목</td>
+            <td class="eval-head">현장조사 내용</td>
+            <td class="eval-head">평가항목</td>
+            <td class="eval-head">현장조사 내용</td>
+          </tr>
+          <tr>
+            <td class="item-cell">1. 보의 균열 및 손상 상태</td>
+            <td class="content-cell" id="v1">해당 없음.</td>
+            <td class="item-cell">2. 기둥의 균열 및 손상 상태</td>
+            <td class="content-cell" id="v2">해당 없음.</td>
+          </tr>
+          <tr>
+            <td class="item-cell">3. 내력벽의 균열 및 손상 상태</td>
+            <td class="content-cell" id="v3">외부벽체 균열</td>
+            <td class="item-cell">4. 슬래브(바닥판)의 균열 및 손상 상태</td>
+            <td class="content-cell" id="v4">발코니 하부 철근노출</td>
+          </tr>
+          <tr>
+            <td class="item-cell">5. 주계단의 균열 및 손상 상태</td>
+            <td class="content-cell" id="v5">관리상태 양호</td>
+            <td class="item-cell">6. 지반 침하로 인한 활동적인 균열 상태</td>
+            <td class="content-cell" id="v6">포장균열 발생</td>
+          </tr>
+          <tr>
+            <td class="item-cell">7. 주요강재 및 접합부 손상 상태</td>
+            <td class="content-cell" id="v7">해당 없음.</td>
+            <td class="item-cell">9. 조사작업사진</td>
+            <td class="content-cell" id="v9">-</td>
+          </tr>
+          <tr class="status-row">
+            <td class="status-label">10. 용도변경</td>
+            <td colspan="3" class="status-value" id="s10"></td>
+          </tr>
+          <tr class="status-row">
+            <td class="status-label">11. 하중변경</td>
+            <td colspan="3" class="status-value" id="s11"></td>
+          </tr>
+          <tr class="status-row">
+            <td class="status-label">12. 구조부재변경</td>
+            <td colspan="3" class="status-value" id="s12"></td>
+          </tr>
+          <tr class="status-row">
+            <td class="status-label">13. 기타환경변경</td>
+            <td colspan="3" class="status-value" id="s13"></td>
+          </tr>
+          <tr class="status-row">
+            <td class="status-label">14. 이상체감</td>
+            <td colspan="3" class="status-value" id="s14"></td>
+          </tr>
+          <tr class="status-row">
+            <td class="status-label">15. 유지보수상태</td>
+            <td colspan="3" class="status-value" id="s15"></td>
+          </tr>
+        </table>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const state = {
+      useChanged: '없음',
+      loadChanged: '없음',
+      memberChanged: '없음',
+      envChanged: '없음',
+      anomaly: '없음',
+      maintenance: '보통'
+    };
+
+    const bindText = (inputId, outputId) => {
+      const input = document.getElementById(inputId);
+      const output = document.getElementById(outputId);
+      const update = () => {
+        output.textContent = input.value.trim() || '-';
+        if (inputId === 'category' || inputId === 'serial' || inputId === 'facility') updateTitle();
+      };
+      input.addEventListener('input', update);
+      update();
+    };
+
+    function updateTitle() {
+      const category = document.getElementById('category').value.trim() || '분류명';
+      const serial = document.getElementById('serial').value.trim() || '-';
+      const facility = document.getElementById('facility').value.trim() || '시설물명';
+      document.getElementById('titleText').textContent = `${category} - ${serial}(${facility})`;
+    }
+
+    function previewImage(fileInputId, previewId) {
+      const input = document.getElementById(fileInputId);
+      const preview = document.getElementById(previewId);
+      input.addEventListener('change', () => {
+        const file = input.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          preview.innerHTML = '';
+          const img = document.createElement('img');
+          img.src = e.target.result;
+          preview.appendChild(img);
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function dualMark(selected) {
+      return `${selected === '있음' ? '☑' : '□'} 있음     ${selected === '없음' ? '☑' : '□'} 없음`;
+    }
+
+    function tripleMark(selected) {
+      return `${selected === '양호' ? '☑' : '□'} 양호     ${selected === '보통' ? '☑' : '□'} 보통     ${selected === '불량' ? '☑' : '□'} 불량`;
+    }
+
+    function updateStatusText() {
+      document.getElementById('s10').textContent = dualMark(state.useChanged);
+      document.getElementById('s11').textContent = dualMark(state.loadChanged);
+      document.getElementById('s12').textContent = dualMark(state.memberChanged);
+      document.getElementById('s13').textContent = dualMark(state.envChanged);
+      document.getElementById('s14').textContent = dualMark(state.anomaly);
+      document.getElementById('s15').textContent = tripleMark(state.maintenance);
+    }
+
+    document.querySelectorAll('.chip-row').forEach(row => {
+      row.addEventListener('click', (e) => {
+        const chip = e.target.closest('.chip');
+        if (!chip) return;
+        row.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+        chip.classList.add('active');
+        const target = row.dataset.target;
+        state[target] = chip.dataset.value;
+        updateStatusText();
+      });
+    });
+
+    document.getElementById('printBtn').addEventListener('click', () => window.print());
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      ['frontPhoto','rearPhoto','sidePhoto','detailPhoto'].forEach(id => {
+        const el = document.getElementById(id);
+        el.value = '';
+      });
+      document.getElementById('frontPreview').innerHTML = '<div class="placeholder">사진 선택 / 촬영</div>';
+      document.getElementById('rearPreview').innerHTML = '<div class="placeholder">사진 선택 / 촬영</div>';
+      document.getElementById('sidePreview').innerHTML = '<div class="placeholder">사진 선택 / 촬영</div>';
+      document.getElementById('detailPreview').innerHTML = '<div class="placeholder">사진 선택 / 촬영</div>';
+    });
+
+    bindText('c1', 'v1');
+    bindText('c2', 'v2');
+    bindText('c3', 'v3');
+    bindText('c4', 'v4');
+    bindText('c5', 'v5');
+    bindText('c6', 'v6');
+    bindText('c7', 'v7');
+    bindText('c9', 'v9');
+    ['category','serial','facility'].forEach(id => document.getElementById(id).addEventListener('input', updateTitle));
+    updateTitle();
+    previewImage('frontPhoto', 'frontPreview');
+    previewImage('rearPhoto', 'rearPreview');
+    previewImage('sidePhoto', 'sidePreview');
+    previewImage('detailPhoto', 'detailPreview');
+    updateStatusText();
+  </script>
+</body>
+</html>
